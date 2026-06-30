@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/history_provider.dart';
 import '../../../core/theme/app_theme.dart';
@@ -24,14 +25,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   String _formatXof(double amount) {
-    return NumberFormat.currency(locale: 'fr_SN', symbol: 'XOF', decimalDigits: 0)
+    return NumberFormat.currency(
+            locale: 'fr_SN', symbol: 'XOF', decimalDigits: 0)
         .format(amount);
   }
 
   String _formatDate(String raw) {
     try {
       final dt = DateTime.parse(raw);
-      return DateFormat('dd/MM/yyyy HH:mm').format(dt);
+      return DateFormat('dd MMM yyyy · HH:mm', 'fr_FR').format(dt);
     } catch (_) {
       return raw;
     }
@@ -59,7 +61,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   String _labelForType(String type) {
     switch (type) {
       case 'DEPOSIT':
-        return 'Dépôt';
+        return 'Dépôt reçu';
       case 'WITHDRAW':
         return 'Retrait';
       case 'TRANSFER_OUT':
@@ -81,34 +83,79 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        title: const Text('Historique'),
-        backgroundColor: AppTheme.background,
-        leading: const BackButton(color: AppTheme.textPrimary),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: AppTheme.primary),
-            onPressed: () => history.loadHistory(auth.phone ?? ''),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF0D0517), Color(0xFF1A0E2E)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
           ),
-        ],
-      ),
-      body: Column(
-        children: [
-          _buildFilters(history),
-          Expanded(child: _buildList(history)),
-        ],
+        ),
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // AppBar custom
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: AppTheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: AppTheme.primary.withValues(alpha: 0.3)),
+                        ),
+                        child: const Icon(Icons.arrow_back_ios_rounded,
+                            color: Colors.white, size: 18),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Text('Historique',
+                        style: GoogleFonts.spaceGrotesk(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700)),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () => history.loadHistory(auth.phone ?? ''),
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: AppTheme.primary.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.refresh_rounded,
+                            color: AppTheme.primaryLight, size: 20),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Filtres
+              _buildFilters(history),
+              const SizedBox(height: 8),
+              // Liste
+              Expanded(child: _buildList(history)),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildFilters(HistoryProvider history) {
-    return Container(
-      height: 46,
-      margin: const EdgeInsets.symmetric(vertical: 8),
+    return SizedBox(
+      height: 42,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         children: HistoryProvider.filterTypes.map((type) {
           final isSelected = type == history.filterType;
           return GestureDetector(
@@ -116,19 +163,35 @@ class _HistoryScreenState extends State<HistoryScreen> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               margin: const EdgeInsets.only(right: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
               decoration: BoxDecoration(
-                color: isSelected ? AppTheme.primary : AppTheme.surface,
+                gradient: isSelected
+                    ? const LinearGradient(
+                        colors: [AppTheme.primary, AppTheme.primaryDark])
+                    : null,
+                color: isSelected ? null : AppTheme.surface,
                 borderRadius: BorderRadius.circular(22),
-              ),
-              child: Text(
-                type,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : AppTheme.textSecondary,
-                  fontSize: 13,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                border: Border.all(
+                  color: isSelected
+                      ? Colors.transparent
+                      : AppTheme.primary.withValues(alpha: 0.2),
                 ),
+                boxShadow: isSelected
+                    ? [
+                        BoxShadow(
+                          color: AppTheme.primary.withValues(alpha: 0.3),
+                          blurRadius: 10,
+                          spreadRadius: 1,
+                        )
+                      ]
+                    : [],
               ),
+              child: Text(type,
+                  style: GoogleFonts.spaceGrotesk(
+                    color: isSelected ? Colors.white : AppTheme.textSecondary,
+                    fontSize: 13,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  )),
             ),
           );
         }).toList(),
@@ -146,63 +209,72 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: AppTheme.error, size: 48),
-            const SizedBox(height: 12),
+            Icon(Icons.wifi_off_rounded,
+                color: AppTheme.error.withValues(alpha: 0.7), size: 56),
+            const SizedBox(height: 16),
             Text(history.errorMessage,
-                style: const TextStyle(color: AppTheme.error),
+                style: GoogleFonts.spaceGrotesk(
+                    color: AppTheme.error, fontSize: 14),
                 textAlign: TextAlign.center),
           ],
         ),
       );
     }
     if (history.transactions.isEmpty) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.history_rounded, color: AppTheme.textSecondary, size: 64),
-            SizedBox(height: 16),
+            Icon(Icons.history_rounded,
+                color: AppTheme.textSecondary.withValues(alpha: 0.3), size: 72),
+            const SizedBox(height: 16),
             Text('Aucune transaction',
-                style: TextStyle(color: AppTheme.textPrimary, fontSize: 18)),
-            SizedBox(height: 8),
+                style: GoogleFonts.spaceGrotesk(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
             Text('Vos opérations apparaîtront ici',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 14)),
+                style: GoogleFonts.spaceGrotesk(
+                    color: AppTheme.textSecondary, fontSize: 14)),
           ],
         ),
       );
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       itemCount: history.transactions.length,
       itemBuilder: (_, i) {
         final t = history.transactions[i];
-        return _buildTransactionCard(t);
+        return _buildCard(t);
       },
     );
   }
 
-  Widget _buildTransactionCard(Transaction t) {
+  Widget _buildCard(Transaction t) {
     final isCredit = t.isCredit;
+    // Rouge pour débits/transferts envoyés, vert pour crédits/transferts reçus
     final color = isCredit ? AppTheme.success : AppTheme.error;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withValues(alpha: 0.2), width: 1),
       ),
       child: Row(
         children: [
           Container(
-            width: 46,
-            height: 46,
+            width: 50,
+            height: 50,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(_iconForType(t.type), color: color, size: 22),
+            child: Icon(_iconForType(t.type), color: color, size: 24),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -210,25 +282,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  t.description.isNotEmpty ? t.description : _labelForType(t.type),
-                  style: const TextStyle(
-                      color: AppTheme.textPrimary,
+                  t.description.isNotEmpty
+                      ? t.description
+                      : _labelForType(t.type),
+                  style: GoogleFonts.spaceGrotesk(
+                      color: Colors.white,
                       fontSize: 14,
-                      fontWeight: FontWeight.w500),
+                      fontWeight: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(Icons.access_time_rounded,
-                        color: AppTheme.textSecondary, size: 12),
-                    const SizedBox(width: 4),
-                    Text(_formatDate(t.date),
-                        style: const TextStyle(
-                            color: AppTheme.textSecondary, fontSize: 11)),
-                  ],
-                ),
+                Text(_formatDate(t.date),
+                    style: GoogleFonts.spaceGrotesk(
+                        color: AppTheme.textSecondary, fontSize: 11)),
               ],
             ),
           ),
@@ -237,21 +304,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
             children: [
               Text(
                 '${isCredit ? '+' : '-'}${_formatXof(t.amount)}',
-                style: TextStyle(
+                style: GoogleFonts.spaceGrotesk(
                     color: color,
                     fontSize: 14,
-                    fontWeight: FontWeight.bold),
+                    fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   isCredit ? 'Crédit' : 'Débit',
-                  style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w600),
+                  style: GoogleFonts.spaceGrotesk(
+                      color: color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700),
                 ),
               ),
             ],

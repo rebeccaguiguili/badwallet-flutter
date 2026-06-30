@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../providers/bills_provider.dart';
@@ -25,7 +26,8 @@ class _BillsScreenState extends State<BillsScreen> {
   }
 
   String _formatXof(double amount) {
-    return NumberFormat.currency(locale: 'fr_SN', symbol: 'XOF', decimalDigits: 0)
+    return NumberFormat.currency(
+            locale: 'fr_SN', symbol: 'XOF', decimalDigits: 0)
         .format(amount);
   }
 
@@ -36,14 +38,13 @@ class _BillsScreenState extends State<BillsScreen> {
     final messenger = ScaffoldMessenger.of(context);
 
     if (billsProvider.selectedFactures.isEmpty) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: const Text('Sélectionnez au moins une facture'),
-          backgroundColor: AppTheme.error,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      );
+      messenger.showSnackBar(SnackBar(
+        content: Text('Sélectionnez au moins une facture',
+            style: GoogleFonts.spaceGrotesk()),
+        backgroundColor: AppTheme.error,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ));
       return;
     }
 
@@ -51,15 +52,25 @@ class _BillsScreenState extends State<BillsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surface,
-        title: const Text('Confirmer le paiement',
-            style: TextStyle(color: AppTheme.textPrimary)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Confirmer le paiement',
+            style: GoogleFonts.spaceGrotesk(
+                color: Colors.white, fontWeight: FontWeight.w700)),
         content: Text(
-          'Payer ${billsProvider.selectedFactures.length} facture(s) pour un total de ${_formatXof(billsProvider.totalSelected)} ?',
-          style: const TextStyle(color: AppTheme.textSecondary),
+          'Payer ${billsProvider.selectedFactures.length} facture(s)\nTotal : ${_formatXof(billsProvider.totalSelected)}',
+          style: GoogleFonts.spaceGrotesk(
+              color: AppTheme.textSecondary, height: 1.5),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Payer')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Annuler')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+                minimumSize: const Size(80, 40)),
+            child: const Text('Payer'),
+          ),
         ],
       ),
     );
@@ -70,17 +81,19 @@ class _BillsScreenState extends State<BillsScreen> {
     if (success) {
       await dashProvider.refreshBalance(phone);
       messenger.showSnackBar(SnackBar(
-        content: const Text('Factures payées avec succès !'),
+        content: Text('Factures payées avec succès !',
+            style: GoogleFonts.spaceGrotesk()),
         backgroundColor: AppTheme.success,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ));
     } else {
       messenger.showSnackBar(SnackBar(
-        content: Text(billsProvider.errorMessage),
+        content: Text(billsProvider.errorMessage,
+            style: GoogleFonts.spaceGrotesk()),
         backgroundColor: AppTheme.error,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ));
     }
   }
@@ -90,29 +103,74 @@ class _BillsScreenState extends State<BillsScreen> {
     final bills = context.watch<BillsProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        title: const Text('Paiement de factures'),
-        backgroundColor: AppTheme.background,
-        leading: const BackButton(color: AppTheme.textPrimary),
-      ),
-      body: Column(
-        children: [
-          _buildFournisseurSelector(bills),
-          Expanded(child: _buildFacturesList(bills)),
-          if (bills.factures.isNotEmpty) _buildPayButton(bills),
-        ],
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF0D0517), Color(0xFF1A0E2E)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Header
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: AppTheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color:
+                                  AppTheme.primary.withValues(alpha: 0.3)),
+                        ),
+                        child: const Icon(Icons.arrow_back_ios_rounded,
+                            color: Colors.white, size: 18),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Text('Paiement de factures',
+                        style: GoogleFonts.spaceGrotesk(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+              _buildFournisseurSelector(bills),
+              const SizedBox(height: 4),
+              Expanded(child: _buildFacturesList(bills)),
+              if (bills.factures.isNotEmpty) _buildPayButton(bills),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildFournisseurSelector(BillsProvider bills) {
-    return Container(
-      height: 50,
-      margin: const EdgeInsets.symmetric(vertical: 12),
+    final icons = {
+      'WOYAFAL': '🔥',
+      'ISM': '🎓',
+      'RAPIDO': '🚗',
+      'SENELEC': '⚡',
+      'SDE': '💧',
+      'EXPRESSO': '📡',
+    };
+
+    return SizedBox(
+      height: 56,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: AppConstants.fournisseurs.length,
         itemBuilder: (_, i) {
           final f = AppConstants.fournisseurs[i];
@@ -122,20 +180,49 @@ class _BillsScreenState extends State<BillsScreen> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               margin: const EdgeInsets.only(right: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
-                color: isSelected ? AppTheme.primary : AppTheme.surface,
-                borderRadius: BorderRadius.circular(25),
+                gradient: isSelected
+                    ? const LinearGradient(
+                        colors: [AppTheme.primary, AppTheme.accentPink],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      )
+                    : null,
+                color: isSelected ? null : AppTheme.surface,
+                borderRadius: BorderRadius.circular(28),
                 border: Border.all(
-                  color: isSelected ? AppTheme.primary : AppTheme.card,
+                  color: isSelected
+                      ? Colors.transparent
+                      : AppTheme.primary.withValues(alpha: 0.2),
                 ),
+                boxShadow: isSelected
+                    ? [
+                        BoxShadow(
+                          color: AppTheme.primary.withValues(alpha: 0.3),
+                          blurRadius: 12,
+                          spreadRadius: 1,
+                        )
+                      ]
+                    : [],
               ),
-              child: Text(f,
-                  style: TextStyle(
-                    color: isSelected ? Colors.white : AppTheme.textSecondary,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                    fontSize: 13,
-                  )),
+              child: Row(
+                children: [
+                  Text(icons[f] ?? '📄', style: const TextStyle(fontSize: 16)),
+                  const SizedBox(width: 6),
+                  Text(f,
+                      style: GoogleFonts.spaceGrotesk(
+                        color: isSelected
+                            ? Colors.white
+                            : AppTheme.textSecondary,
+                        fontSize: 13,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      )),
+                ],
+              ),
             ),
           );
         },
@@ -153,14 +240,18 @@ class _BillsScreenState extends State<BillsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: AppTheme.error, size: 48),
-            const SizedBox(height: 12),
-            Text(bills.errorMessage,
-                style: const TextStyle(color: AppTheme.error),
-                textAlign: TextAlign.center),
+            Icon(Icons.error_outline,
+                color: AppTheme.error.withValues(alpha: 0.7), size: 56),
             const SizedBox(height: 16),
+            Text(bills.errorMessage,
+                style: GoogleFonts.spaceGrotesk(
+                    color: AppTheme.error, fontSize: 14),
+                textAlign: TextAlign.center),
+            const SizedBox(height: 20),
             ElevatedButton(
-              onPressed: () => bills.loadFactures(bills.selectedFournisseur),
+              onPressed: () =>
+                  bills.loadFactures(bills.selectedFournisseur),
+              style: ElevatedButton.styleFrom(minimumSize: const Size(120, 44)),
               child: const Text('Réessayer'),
             ),
           ],
@@ -168,17 +259,30 @@ class _BillsScreenState extends State<BillsScreen> {
       );
     }
     if (bills.factures.isEmpty && bills.state == BillsState.loaded) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.check_circle_outline, color: AppTheme.success, size: 64),
-            SizedBox(height: 16),
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: AppTheme.success.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check_circle_outline,
+                  color: AppTheme.success, size: 44),
+            ),
+            const SizedBox(height: 16),
             Text('Aucune facture impayée !',
-                style: TextStyle(color: AppTheme.textPrimary, fontSize: 18)),
-            SizedBox(height: 8),
-            Text('Tout est à jour pour ce fournisseur',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 14)),
+                style: GoogleFonts.spaceGrotesk(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Text('Tout est à jour ✓',
+                style: GoogleFonts.spaceGrotesk(
+                    color: AppTheme.textSecondary, fontSize: 14)),
           ],
         ),
       );
@@ -187,27 +291,42 @@ class _BillsScreenState extends State<BillsScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
           child: Row(
             children: [
-              Checkbox(
-                value: bills.factures.isNotEmpty &&
-                    bills.factures.every((f) => f.isSelected),
-                onChanged: (v) => bills.toggleAll(v ?? false),
-                activeColor: AppTheme.primary,
+              Transform.scale(
+                scale: 0.9,
+                child: Checkbox(
+                  value: bills.factures.every((f) => f.isSelected),
+                  onChanged: (v) => bills.toggleAll(v ?? false),
+                  activeColor: AppTheme.primary,
+                ),
               ),
-              const Text('Tout sélectionner',
-                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+              Text('Tout sélectionner',
+                  style: GoogleFonts.spaceGrotesk(
+                      color: AppTheme.textSecondary, fontSize: 13)),
               const Spacer(),
-              Text('${bills.selectedFactures.length} sélectionné(s)',
-                  style: const TextStyle(
-                      color: AppTheme.primary, fontSize: 13, fontWeight: FontWeight.w600)),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${bills.selectedFactures.length} sélectionné(s)',
+                  style: GoogleFonts.spaceGrotesk(
+                      color: AppTheme.primaryLight,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700),
+                ),
+              ),
             ],
           ),
         ),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             itemCount: bills.factures.length,
             itemBuilder: (_, i) => _FactureTile(
               facture: bills.factures[i],
@@ -223,10 +342,11 @@ class _BillsScreenState extends State<BillsScreen> {
   Widget _buildPayButton(BillsProvider bills) {
     final isPaying = bills.state == BillsState.paying;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       decoration: BoxDecoration(
         color: AppTheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -234,31 +354,62 @@ class _BillsScreenState extends State<BillsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Total à payer',
-                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 14)),
+              Text('Total à payer',
+                  style: GoogleFonts.spaceGrotesk(
+                      color: AppTheme.textSecondary, fontSize: 14)),
               Text(
                 _formatXof(bills.totalSelected),
-                style: const TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold),
+                style: GoogleFonts.spaceGrotesk(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: ElevatedButton.icon(
-              onPressed: isPaying ? null : _paySelected,
-              icon: isPaying
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : const Icon(Icons.payment_rounded),
-              label: Text(isPaying ? 'Paiement...' : 'Payer les factures sélectionnées',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 14),
+          GestureDetector(
+            onTap: isPaying ? null : _paySelected,
+            child: Container(
+              width: double.infinity,
+              height: 54,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: isPaying
+                      ? [Colors.grey, Colors.grey.shade700]
+                      : [AppTheme.primary, AppTheme.accentPink],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primary.withValues(alpha: 0.4),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: isPaying
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2))
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.payment_rounded,
+                              color: Colors.white, size: 20),
+                          const SizedBox(width: 8),
+                          Text('Payer les factures sélectionnées',
+                              style: GoogleFonts.spaceGrotesk(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700)),
+                        ],
+                      ),
+              ),
             ),
           ),
         ],
@@ -285,20 +436,25 @@ class _FactureTile extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: facture.isSelected
-              ? AppTheme.primary.withValues(alpha: 0.15)
+              ? AppTheme.primary.withValues(alpha: 0.12)
               : AppTheme.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: facture.isSelected ? AppTheme.primary : Colors.transparent,
+            color: facture.isSelected
+                ? AppTheme.primary
+                : AppTheme.primary.withValues(alpha: 0.15),
             width: 1.5,
           ),
         ),
         child: Row(
           children: [
-            Checkbox(
-              value: facture.isSelected,
-              onChanged: (_) => onTap(),
-              activeColor: AppTheme.primary,
+            Transform.scale(
+              scale: 0.9,
+              child: Checkbox(
+                value: facture.isSelected,
+                onChanged: (_) => onTap(),
+                activeColor: AppTheme.primary,
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -306,22 +462,32 @@ class _FactureTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(facture.fournisseur,
-                      style: const TextStyle(
-                          color: AppTheme.textPrimary,
+                      style: GoogleFonts.spaceGrotesk(
+                          color: Colors.white,
                           fontSize: 14,
-                          fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 2),
-                  Text('Réf: ${facture.reference} · ${facture.periode}',
-                      style: const TextStyle(
-                          color: AppTheme.textSecondary, fontSize: 12)),
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 3),
+                  Text('${facture.reference} · ${facture.periode}',
+                      style: GoogleFonts.spaceGrotesk(
+                          color: AppTheme.textSecondary, fontSize: 11)),
                 ],
               ),
             ),
-            Text(formatXof(facture.montant),
-                style: const TextStyle(
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: AppTheme.accent.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                formatXof(facture.montant),
+                style: GoogleFonts.spaceGrotesk(
                     color: AppTheme.accent,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold)),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800),
+              ),
+            ),
           ],
         ),
       ),
